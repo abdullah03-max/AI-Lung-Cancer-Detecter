@@ -11,7 +11,6 @@ import {
   Clock,
   ArrowRight
 } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../services/api';
 import type { PredictionResult } from '../types';
@@ -151,13 +150,6 @@ export const PredictPage: React.FC = () => {
       setAnalyzing(false);
     }
   };
-
-  const chartData = result?.probabilities
-    ? Object.entries(result.probabilities).map(([name, prob]) => ({
-        class: name,
-        probability: Math.round(prob * 1000) / 10,
-      }))
-    : [];
 
   const isCancerDetected = result?.predicted_class?.toLowerCase().includes('cancer');
   const isGuardrailRejection =
@@ -337,7 +329,7 @@ export const PredictPage: React.FC = () => {
                       Executing neural inference...
                     </p>
                     <p className="text-xs text-[#DCE3E7]">
-                      Extracting features &amp; calculating class probabilities
+                      Evaluating chest radiograph...
                     </p>
                   </div>
                 )}
@@ -406,12 +398,12 @@ export const PredictPage: React.FC = () => {
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
               )}
               <span className="text-sm font-bold tracking-tight">
-                Classification: {result.predicted_class}
+                Cancer Detected: {isCancerDetected ? 'Yes' : 'No'}
               </span>
             </div>
           </div>
 
-          {/* Grid: Image and Results Table / Chart */}
+          {/* Grid: Image and Simple Yes/No Result */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             {/* Image Preview Box */}
             <div className="md:col-span-5 bg-[#122635] rounded-lg border border-[#DCE3E7] p-3 flex items-center justify-center">
@@ -424,60 +416,39 @@ export const PredictPage: React.FC = () => {
               )}
             </div>
 
-            {/* Metrics Breakdown */}
-            <div className="md:col-span-7 space-y-5">
-              {/* Model Confidence Metric */}
-              <div className="p-4 rounded-lg bg-[#F8FAFB] border border-[#DCE3E7] space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-[#263238]">Model Confidence</span>
-                  <span className="font-mono font-bold text-[#19354A] text-sm">
-                    {(result.confidence * 100).toFixed(1)}%
+            {/* Yes / No Result Panel */}
+            <div className="md:col-span-7">
+              <div
+                className={`p-6 rounded-lg border space-y-3 ${
+                  isCancerDetected
+                    ? 'bg-[#FBEBEB] border-[#A94442]/30'
+                    : 'bg-[#EDF6F1] border-[#39704F]/30'
+                }`}
+              >
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#667580]">
+                  Cancer Detection Result
+                </p>
+
+                <div className="flex items-center space-x-3">
+                  {isCancerDetected ? (
+                    <AlertTriangle className="w-8 h-8 text-[#A94442] shrink-0" />
+                  ) : (
+                    <CheckCircle2 className="w-8 h-8 text-[#39704F] shrink-0" />
+                  )}
+                  <span
+                    className={`text-3xl font-bold tracking-tight ${
+                      isCancerDetected ? 'text-[#A94442]' : 'text-[#39704F]'
+                    }`}
+                  >
+                    {isCancerDetected ? 'Yes' : 'No'}
                   </span>
                 </div>
-                <div className="w-full bg-[#DCE3E7] h-2 rounded-full overflow-hidden">
-                  <div
-                    className={`h-2 rounded-full transition-all duration-700 ${
-                      isCancerDetected ? 'bg-[#A94442]' : 'bg-[#39704F]'
-                    }`}
-                    style={{ width: `${result.confidence * 100}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-[#667580]">
-                  Confidence represents statistical model probability, not diagnostic certainty.
-                </p>
-              </div>
 
-              {/* Class Probability Distribution */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#667580] uppercase tracking-wider">
-                  Class Probabilities
+                <p className="text-sm text-[#263238]">
+                  {isCancerDetected
+                    ? 'Cancer detected in the analyzed chest X-ray image.'
+                    : 'No cancer detected in the analyzed chest X-ray image.'}
                 </p>
-                <div className="h-36 w-full bg-[#F8FAFB] rounded-lg p-2 border border-[#DCE3E7]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart layout="vertical" data={chartData} margin={{ top: 8, right: 24, left: 24, bottom: 0 }}>
-                      <XAxis type="number" domain={[0, 100]} unit="%" stroke="#667580" fontSize={11} />
-                      <YAxis type="category" dataKey="class" stroke="#263238" fontSize={11} width={65} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: '#FFFFFF',
-                          borderColor: '#DCE3E7',
-                          borderRadius: '6px',
-                          fontSize: '11px',
-                          color: '#263238',
-                        }}
-                        formatter={(value: any) => [`${value}%`, 'Probability']}
-                      />
-                      <Bar dataKey="probability" radius={[0, 4, 4, 0]}>
-                        {chartData.map((entry, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={entry.class.toLowerCase().includes('cancer') ? '#A94442' : '#39704F'}
-                          />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
               </div>
             </div>
           </div>
